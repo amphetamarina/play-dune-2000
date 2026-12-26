@@ -123,6 +123,9 @@ namespace OpenRA
 		/// </summary>
 		public static Action<string> BrowserSetClipboardText;
 
+		/// <summary>Set by the browser host: the player left the lobby or the match, so the session behind it ends.</summary>
+		public static Action BrowserDisconnected;
+
 		/// <summary>How many UI actions failed and sent the player back to the main menu (diagnostics).</summary>
 		public static int BrowserUiActionsFailed { get; private set; }
 

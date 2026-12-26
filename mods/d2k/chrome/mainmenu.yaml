@@ -34,44 +34,51 @@ Container@MAINMENU:
 							Text: label-main-menu-title
 							Align: Center
 							Font: Bold
-						Button@SINGLEPLAYER_BUTTON:
+						Button@FRIEND_MATCH_BUTTON:
 							X: PARENT_WIDTH / 2 - WIDTH / 2
 							Y: 60
+							Width: 140
+							Height: 30
+							Text: button-main-menu-friend-match
+							Font: Bold
+						Button@SINGLEPLAYER_BUTTON:
+							X: PARENT_WIDTH / 2 - WIDTH / 2
+							Y: 94
 							Width: 140
 							Height: 30
 							Text: label-singleplayer-title
 							Font: Bold
 						Button@MULTIPLAYER_BUTTON:
 							X: PARENT_WIDTH / 2 - WIDTH / 2
-							Y: 100
+							Y: 128
 							Width: 140
 							Height: 30
 							Text: label-multiplayer-title
 							Font: Bold
 						Button@SETTINGS_BUTTON:
 							X: PARENT_WIDTH / 2 - WIDTH / 2
-							Y: 140
+							Y: 162
 							Width: 140
 							Height: 30
 							Text: button-settings-title
 							Font: Bold
 						Button@EXTRAS_BUTTON:
 							X: PARENT_WIDTH / 2 - WIDTH / 2
-							Y: 180
+							Y: 196
 							Width: 140
 							Height: 30
 							Text: button-extras-title
 							Font: Bold
 						Button@CONTENT_BUTTON:
 							X: PARENT_WIDTH / 2 - WIDTH / 2
-							Y: 220
+							Y: 230
 							Width: 140
 							Height: 30
 							Text: button-main-menu-content
 							Font: Bold
 						Button@QUIT_BUTTON:
 							X: PARENT_WIDTH / 2 - WIDTH / 2
-							Y: 260
+							Y: 264
 							Width: 140
 							Height: 30
 							Text: button-quit

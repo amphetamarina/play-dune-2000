@@ -10,189 +10,142 @@
 #endregion
 
 using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using System.Net;
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
-using System.Threading.Tasks;
+using OpenRA.Mods.Common;
 using OpenRA.Network;
 using OpenRA.Server;
 
 namespace OpenRA.Web
 {
 	/// <summary>
-	/// The session transport of the browser host: no server process, no relay. The host's page runs the
-	/// game server in memory (InPageServer), its own client joins it over an in-memory loopback, and
-	/// the guest's client reaches it over a WebRTC DataChannel.
+	/// The session transport of the browser host: no server process, no relay for the game. The host's page
+	/// runs the game server in memory (InPageServer), its own client joins it over an in-memory loopback, and
+	/// each guest's client reaches it over a WebRTC DataChannel.
 	/// </summary>
 	/// <remarks>
-	/// The page module "playra-rtc" owns the RTCPeerConnection and the DataChannel and answers two
-	/// questions: what is the invite code (an offer, SDP plus gathered ICE candidates) and what is the
-	/// answer code. The codes are exchanged out of band (the players paste them), which is what makes
-	/// the whole thing serverless.
+	/// The page module "playra-room" (playra-room.js) owns the connections and the room code that brings the
+	/// players together. The game's menus drive all of it through <see cref="FriendRoom"/>.
 	/// </remarks>
 	[SupportedOSPlatform("browser")]
 	public static partial class SessionTransport
 	{
-		const string ModuleName = "playra-rtc";
+		const string ModuleName = "playra-room";
 
-		// The endpoint names the page gives the two connections the factory must build. They never
-		// reach a socket: the factory below answers both itself.
-		public const string HostEndpoint = "inpage";
-		public const string GuestEndpoint = "rtc";
+		// The connected guests of the room this page hosts, by the page's guest id.
+		static readonly Dictionary<int, InPageServer.RemoteEnd> Guests = [];
 
-		static InPageServer inPage;
-		static InPageServer.RemoteEnd hostEnd;
+		// On a guest: this page's client end of the connection to the host, and the bytes that arrived before
+		// the client was connected.
 		static GuestEnd guestEnd;
-		static bool guestChannelOpen;
-		static readonly System.Collections.Generic.Queue<byte[]> pendingGuestMessages = new();
+		static readonly Queue<byte[]> PendingHostBytes = new();
 
-		/// <summary>The server's end of the guest's DataChannel, or null until the channel opens.</summary>
-		public static InPageServer.RemoteEnd HostEnd => hostEnd;
+		static bool matchStarted;
 
-		[JSImport("createOffer", ModuleName)]
-		[return: JSMarshalAs<JSType.Promise<JSType.String>>]
-		private static partial Task<string> JsCreateOffer();
+		// The players and places last reported for the list of open rooms.
+		static (int Players, int MaxPlayers) listing;
 
-		[JSImport("acceptOffer", ModuleName)]
-		[return: JSMarshalAs<JSType.Promise<JSType.String>>]
-		private static partial Task<string> JsAcceptOffer(string code);
+		[JSImport("openRoom", ModuleName)]
+		private static partial void JsOpenRoom(string password, string listedName, int players, int maxPlayers);
 
-		[JSImport("acceptAnswer", ModuleName)]
-		[return: JSMarshalAs<JSType.Promise<JSType.Void>>]
-		private static partial Task JsAcceptAnswer(string code);
+		[JSImport("updateListing", ModuleName)]
+		private static partial void JsUpdateListing(int players, int maxPlayers);
 
-		[JSImport("send", ModuleName)]
-		private static partial void JsSend([JSMarshalAs<JSType.MemoryView>] ArraySegment<byte> data);
+		[JSImport("startRoomList", ModuleName)]
+		private static partial void JsStartRoomList();
 
-		[JSImport("close", ModuleName)]
-		private static partial void JsClose();
+		[JSImport("stopRoomList", ModuleName)]
+		private static partial void JsStopRoomList();
 
-		/// <summary>
-		/// Starts the match server inside this page and joins the host's own client to it. The map is a
-		/// map uid, or empty to let the server pick a suitable one. Returns the map uid the server chose.
-		/// </summary>
-		[JSExport]
-		public static string HostSession(string map)
+		[JSImport("matchStarted", ModuleName)]
+		private static partial void JsMatchStarted();
+
+		[JSImport("sendToGuest", ModuleName)]
+		private static partial void JsSendToGuest(int guest, [JSMarshalAs<JSType.MemoryView>] ArraySegment<byte> data);
+
+		[JSImport("dropGuest", ModuleName)]
+		private static partial void JsDropGuest(int guest);
+
+		[JSImport("joinRoom", ModuleName)]
+		private static partial void JsJoinRoom(string code, string password);
+
+		[JSImport("sendToHost", ModuleName)]
+		private static partial void JsSendToHost([JSMarshalAs<JSType.MemoryView>] ArraySegment<byte> data);
+
+		[JSImport("closeRoom", ModuleName)]
+		private static partial void JsCloseRoom();
+
+		/// <summary>Connects the game's menus and connections to the page. Called before the engine starts.</summary>
+		public static void Install()
 		{
-			if (inPage != null)
-				throw new InvalidOperationException("This page is already hosting a session.");
-
-			inPage = InPageServer.Start(Game.ModData, map ?? "");
-			Game.RemoteDirectConnect(new ConnectionTarget(HostEndpoint, 1));
-			return inPage.Server.LobbyInfo.GlobalSettings.Map;
+			NetworkConnection.StreamTransportFactory = Open;
+			Game.BrowserDisconnected = FriendRoom.Leave;
+			FriendRoom.StartServer = StartServer;
+			FriendRoom.OpenRoom = OpenRoom;
+			FriendRoom.JoinRoom = JoinRoom;
+			FriendRoom.CloseRoom = CloseRoom;
+			FriendRoom.StartRoomList = JsStartRoomList;
+			FriendRoom.StopRoomList = JsStopRoomList;
 		}
 
-		/// <summary>
-		/// Minutes the match lasts once it starts (the "timelimit" lobby option). Empty, the default,
-		/// leaves the lobby default of 0: no time limit. The end-to-end test sets 1 so it can watch
-		/// the match end without waiting.
-		/// </summary>
-		[JSExport]
-		public static void SetTimeLimit(string minutes)
+		static void StartServer(string name, string map)
 		{
-			OpenRA.Mods.Common.Server.MatchAutoStart.TimeLimit = minutes;
+			CloseRoom();
+			matchStarted = false;
+			InPageServer.Start(Game.ModData, name, map ?? "");
 		}
 
-		/// <summary>Builds the invite code (offer + ICE candidates) the host gives the guest.</summary>
-		[JSExport]
-		public static Task<string> CreateInvite() => JsCreateOffer();
-
-		/// <summary>Takes the guest's answer code and completes the connection.</summary>
-		[JSExport]
-		public static Task AcceptAnswer(string code) => JsAcceptAnswer(code);
-
-		/// <summary>
-		/// On the guest: takes the host's invite code and returns the answer code to give back. The
-		/// guest's own client is joined to the host by <see cref="JoinSession"/>.
-		/// </summary>
-		[JSExport]
-		public static Task<string> AcceptInvite(string code) => JsAcceptOffer(code);
-
-		/// <summary>On the guest: joins this page's client to the host over the DataChannel.</summary>
-		[JSExport]
-		public static void JoinSession()
+		static void OpenRoom(string password, string listedName)
 		{
+			listing = CountPlayers(InPageServer.Current.Server.LobbyInfo);
+			JsOpenRoom(password, listedName, listing.Players, listing.MaxPlayers);
+		}
+
+		static (int Players, int MaxPlayers) CountPlayers(Session lobby)
+		{
+			// Bots take a place too.
+			var players = lobby.Clients.Count(c => c.Slot != null);
+			var open = lobby.Slots.Count(s => !s.Value.Closed);
+			return (players, Math.Max(1, Math.Max(players, open)));
+		}
+
+		static void JoinRoom(string code, string password)
+		{
+			CloseRoom();
+			JsJoinRoom(code, password);
+		}
+
+		static void CloseRoom()
+		{
+			// Closes the guests' connections too, through their RemoteEnds.
+			InPageServer.Current?.Stop();
+			Guests.Clear();
 			guestEnd = null;
-			guestChannelOpen = false;
-			pendingGuestMessages.Clear();
-			Game.RemoteDirectConnect(new ConnectionTarget(GuestEndpoint, 1));
+			PendingHostBytes.Clear();
+			JsCloseRoom();
 		}
 
-		/// <summary>The transport factory for both session endpoints; anything else goes to the relay.</summary>
-		public static IStreamTransport Open(DnsEndPoint endpoint, IStreamTransportListener listener)
+		/// <summary>The transport factory for both ends of a friend room; anything else goes to the relay.</summary>
+		static IStreamTransport Open(DnsEndPoint endpoint, IStreamTransportListener listener)
 		{
-			if (endpoint.Host == HostEndpoint && inPage != null)
-				return inPage.ConnectLoopback(listener);
+			if (endpoint.Host == FriendRoom.HostEndpoint && InPageServer.Current != null)
+				return InPageServer.Current.ConnectLoopback(listener);
 
-			if (endpoint.Host == GuestEndpoint)
+			if (endpoint.Host == FriendRoom.GuestEndpoint)
 			{
-				guestEnd = new GuestEnd(listener);
-				if (guestChannelOpen)
-					guestEnd.Open();
+				var end = guestEnd = new GuestEnd(listener);
+				end.Open();
+				while (PendingHostBytes.Count > 0)
+					end.Receive(PendingHostBytes.Dequeue());
 
-				// Bytes that arrived before the client was connected (the host's handshake, sent the
-				// moment the channel opened) are delivered now.
-				while (pendingGuestMessages.Count > 0)
-					guestEnd.Receive(pendingGuestMessages.Dequeue());
-
-				return guestEnd;
+				return end;
 			}
 
 			return WebSocketTransport.Open(endpoint, listener);
-		}
-
-		// --- Host side: the server's end of the guest's DataChannel. ---
-
-		/// <summary>Called by the page when the guest's DataChannel opens.</summary>
-		[JSExport]
-		public static void OnHostChannel()
-		{
-			if (inPage == null || hostEnd != null)
-				return;
-
-			hostEnd = new InPageServer.RemoteEnd(
-				data => JsSend(data),
-				() => JsClose());
-
-			inPage.AcceptRemote(hostEnd, new IPEndPoint(IPAddress.Loopback, 0));
-		}
-
-		[JSExport]
-		public static void OnHostMessage(byte[] data)
-		{
-			hostEnd?.Receive(data);
-		}
-
-		[JSExport]
-		public static void OnHostClose(string reason, string error)
-		{
-			hostEnd?.StreamClosed();
-		}
-
-		// --- Guest side: the client's end of the DataChannel. ---
-
-		[JSExport]
-		public static void OnGuestOpen()
-		{
-			guestChannelOpen = true;
-			guestEnd?.Open();
-		}
-
-		[JSExport]
-		public static void OnGuestMessage(byte[] data)
-		{
-			if (guestEnd == null)
-				pendingGuestMessages.Enqueue(data);
-			else
-				guestEnd.Receive(data);
-		}
-
-		[JSExport]
-		public static void OnGuestClose(string reason, string error)
-		{
-			// error is a sentence for the player when the connection was lost (the host left or the
-			// network dropped); null when the player closed the session themselves.
-			guestEnd?.Closed(reason, error);
 		}
 
 		/// <summary>Runs one frame of the in-page server, if this page is hosting.</summary>
@@ -200,12 +153,116 @@ namespace OpenRA.Web
 		{
 			var server = InPageServer.Current;
 			if (server == null)
+				return;
+
+			server.Tick();
+			if (!matchStarted && server.Server.State == ServerState.GameStarted)
 			{
-				hostEnd = null;
+				matchStarted = true;
+				JsMatchStarted();
+			}
+
+			if (!matchStarted && FriendRoom.Listed)
+			{
+				var now = CountPlayers(server.Server.LobbyInfo);
+				if (now != listing)
+				{
+					listing = now;
+					JsUpdateListing(now.Players, now.MaxPlayers);
+				}
+			}
+		}
+
+		// --- Called by the page: the room. ---
+
+		[JSExport]
+		public static void OnRoomOpen(string code, string link) => FriendRoom.SetOpen(code, link);
+
+		/// <summary>The room could not be opened or joined; FriendRoom.SetFailed lists the reasons.</summary>
+		[JSExport]
+		public static void OnRoomError(string reason) => FriendRoom.SetFailed(reason);
+
+		/// <summary>The code to join was understood, and the search for its room began.</summary>
+		[JSExport]
+		public static void OnRoomFound(string code, string link) => FriendRoom.SetCode(code, link);
+
+		[JSExport]
+		public static void OnJoined() => FriendRoom.SetJoined();
+
+		/// <summary>A room link was opened with the page or while it runs.</summary>
+		[JSExport]
+		public static void OnRoomLink(string code) => Game.RunAfterTick(() => FriendRoom.SetLinkedCode(code));
+
+		/// <summary>The list of open rooms changed. Five strings for each: code, name, players, places and "1" with a password.</summary>
+		[JSExport]
+		public static void OnRoomList(string status, [JSMarshalAs<JSType.Array<JSType.String>>] string[] fields)
+		{
+			var rooms = fields.Chunk(5)
+				.Select(f => new ListedFriendRoom(f[0], f[1], int.Parse(f[2], CultureInfo.InvariantCulture), int.Parse(f[3], CultureInfo.InvariantCulture), f[4] == "1"))
+				.ToList();
+
+			FriendRoom.SetRooms(status switch
+			{
+				"ready" => FriendRoomListStatus.Ready,
+				"no_relay" => FriendRoomListStatus.NoRelay,
+				_ => FriendRoomListStatus.Searching,
+			}, rooms);
+		}
+
+		// --- Called by the page: the host's connections to its guests. ---
+
+		[JSExport]
+		public static void OnGuestReady(int guest)
+		{
+			var server = InPageServer.Current;
+			if (server == null)
+			{
+				JsDropGuest(guest);
 				return;
 			}
 
-			server.Tick();
+			var end = new InPageServer.RemoteEnd(data => JsSendToGuest(guest, data), () =>
+			{
+				Guests.Remove(guest);
+				JsDropGuest(guest);
+			});
+
+			Guests[guest] = end;
+
+			// The server bans by address (kicking a player), so every guest gets one of its own.
+			server.AcceptRemote(end, new IPEndPoint(new IPAddress([127, 1, (byte)(guest >> 8), (byte)guest]), 0));
+		}
+
+		[JSExport]
+		public static void OnGuestBytes(int guest, byte[] data)
+		{
+			if (Guests.TryGetValue(guest, out var end))
+				end.Receive(data);
+		}
+
+		[JSExport]
+		public static void OnGuestGone(int guest)
+		{
+			if (Guests.Remove(guest, out var end))
+				end.StreamClosed();
+		}
+
+		// --- Called by the page: the guest's connection to the host. ---
+
+		[JSExport]
+		public static void OnHostBytes(byte[] data)
+		{
+			if (guestEnd == null)
+				PendingHostBytes.Enqueue(data);
+			else
+				guestEnd.Receive(data);
+		}
+
+		/// <summary>The connection to the host ended: the host left, or the network between the two was lost.</summary>
+		[JSExport]
+		public static void OnHostGone(bool hostLeft)
+		{
+			guestEnd?.Closed(hostLeft ? "The host left" : "The connection was lost", FriendRoom.DisconnectedMessage(hostLeft));
 		}
 
 		sealed class GuestEnd : IStreamTransport
@@ -221,7 +278,7 @@ namespace OpenRA.Web
 			public void Send(ArraySegment<byte> data)
 			{
 				if (!closed)
-					JsSend(data);
+					JsSendToHost(data);
 			}
 
 			public void Close()
@@ -230,7 +287,7 @@ namespace OpenRA.Web
 					return;
 
 				closed = true;
-				JsClose();
+				JsCloseRoom();
 			}
 
 			public void Open()

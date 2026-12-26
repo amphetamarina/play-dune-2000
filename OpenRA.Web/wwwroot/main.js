@@ -19,8 +19,7 @@ import * as page from './playra-page.js';
 import { showSplash } from './playra-splash.js';
 import { installKeyboard } from './playra-keyboard.js';
 import { keyboardDebugRequested, showKeyboardDiagnostics } from './playra-keyboard-debug.js';
-import { createRtcModule } from './playra-rtc.js';
-import { installSessionPanel } from './playra-session.js';
+import { createRoomModule, watchRoomLinks } from './playra-room.js';
 import { installResultScreen } from './playra-result.js';
 
 const params = new URLSearchParams(location.search);
@@ -964,13 +963,11 @@ async function main() {
 	let transport = null;
 	const net = createNetModule(() => transport);
 	setModuleImports('playra-net', net);
-	// The serverless session transport (SessionTransport.cs): the page's RTCPeerConnection and
-	// DataChannel, driven by the engine's exports. The module is registered before Boot so the
-	// engine can import it as soon as the first session starts.
+	// Friend rooms (SessionTransport.cs): the room code and the WebRTC connections between the players'
+	// pages, driven by the game's own menus. The module is registered before Boot so the engine can import it.
 	let sessionExports = null;
-	const rtc = createRtcModule(() => sessionExports, build);
-	setModuleImports('playra-rtc', rtc);
-	PlayRA.rtc = rtc;
+	const room = createRoomModule(() => sessionExports, build);
+	setModuleImports('playra-room', room);
 	// The engine shows errors it recovered from (a UI action that failed) as a notice, asks for a
 	// restart ("Restart Now" in its settings) through restart() and copies the forum key with copyText().
 	setModuleImports('playra-page', {
@@ -982,7 +979,7 @@ async function main() {
 	});
 	// A session counts as a connection too: the host's tab is the game server, so closing it ends
 	// the match for both players.
-	page.guardLeaving(() => (net.openCount() > 0 || rtc.active()) && PlayRA.phase !== 'exited');
+	page.guardLeaving(() => (net.openCount() > 0 || room.active()) && PlayRA.phase !== 'exited');
 
 	setPhase('staging', 'Instalando');
 	const FS = Module.FS;
@@ -1010,7 +1007,6 @@ async function main() {
 	PlayRA.exports = host;
 	PlayRA.allExports = exports;
 	sessionExports = exports.OpenRA.Web.SessionTransport;
-	PlayRA.session = sessionExports;
 	transport = exports.OpenRA.Web.WebSocketTransport;
 	PlayRA.net = exports.OpenRA.Web.NetDiagnostics;
 	PlayRA.netStatus = () => JSON.parse(PlayRA.net.Status());
@@ -1051,8 +1047,8 @@ async function main() {
 	if (keyboardDebug)
 		showKeyboardDiagnostics(keyboard);
 	watchFullscreenButton();
-	// The invite panel over the main menu: host a match in this page, or join one with a code.
-	PlayRA.sessionPanel = installSessionPanel(sessionExports, host);
+	// A link with a room code opens the game's join panel.
+	watchRoomLinks(() => sessionExports);
 	// The end of the match: the winner and both players' Experience, with a Play again button.
 	PlayRA.resultScreen = installResultScreen(PlayRA.net);
 	const { sleep } = startFrameLoop(host, exited);

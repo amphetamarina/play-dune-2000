@@ -116,6 +116,7 @@ ChromeLayout:
 	common|chrome/lobby-kickdialogs.yaml
 	common|chrome/color-picker.yaml
 	common|chrome/map-chooser.yaml
+	d2k|chrome/friend-match.yaml
 	common|chrome/multiplayer-browser.yaml
 	d2k|chrome/multiplayer-browserpanels.yaml
 	common|chrome/multiplayer-createserver.yaml
@@ -196,7 +197,6 @@ ServerTraits:
 	SkirmishLogic
 	PlayerPinger
 	MasterServerPinger
-	MatchAutoStart
 
 ChromeMetrics:
 	common|metrics.yaml

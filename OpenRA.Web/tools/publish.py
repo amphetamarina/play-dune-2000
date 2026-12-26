@@ -86,6 +86,7 @@ CONTENT_TYPES = {
     ".png": "image/png",
     ".ico": "image/x-icon",
     ".webmanifest": "application/manifest+json",
+    ".txt": "text/plain; charset=utf-8",
 }
 
 COMPRESSIBLE = {".html", ".js", ".json", ".wasm", ".dat", ".bin", ".svg"}
@@ -102,6 +103,11 @@ CACHE_ICON = "public, max-age=86400"
 # Hosts the engine itself talks to: the server list, the resource center (maps), mod metadata and
 # icons, the forum (account link).
 OPENRA_HOSTS = ["https://master.openra.net", "https://resource.openra.net", "https://www.openra.net", "https://forum.openra.net"]
+
+# The public Nostr relays through which friend rooms are found by their code: the list built into
+# wwwroot/vendor/atyha (update both together). Only the encrypted handshake goes through them.
+ROOM_RELAYS = ["wss://nos.lol", "wss://relay.primal.net", "wss://relay.nostr.net", "wss://relay.snort.social",
+               "wss://nostr.mom", "wss://nostr.overmind.lol", "wss://bucket.coracle.social"]
 
 
 # The size of each game content package the page may download, by SHA1 (the mod's downloads.yaml names
@@ -156,7 +162,7 @@ def content_security_policy(build, meta=False):
         if source and source not in connect:
             connect.append(source)
 
-    connect += OPENRA_HOSTS
+    connect += OPENRA_HOSTS + ROOM_RELAYS
     directives = [
         "default-src 'self'",
         # wasm-unsafe-eval: the .NET runtime compiles WebAssembly at run time (jiterpreter).
@@ -347,6 +353,10 @@ def first_visit(dist, encoding):
     # The start screen's logo (build-web.sh PLAYRA_SPLASH), shown with the page.
     keys += [n for n in ("splash-logo.svg", "splash-logo.png") if os.path.isfile(os.path.join(dist, n))]
     keys += sorted(n for n in os.listdir(dist) if n.endswith(".js") and os.path.isfile(os.path.join(dist, n)))
+    # Third-party scripts the page loads (wwwroot/vendor).
+    vendor = os.path.join(dist, "vendor")
+    keys += sorted(os.path.relpath(os.path.join(root, n), dist).replace(os.sep, "/")
+                   for root, _, names in os.walk(vendor) for n in names if n.endswith(".js"))
     keys += ["data/build.json", build.get("contentManifest") or "data/content-packages.json"]
     engine = build.get("engineData")
     if not engine:

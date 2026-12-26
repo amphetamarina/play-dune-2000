@@ -944,6 +944,7 @@ namespace OpenRA
 
 			OrderManager.Dispose();
 			CloseServer();
+			BrowserDisconnected?.Invoke();
 			JoinLocal();
 		}
 

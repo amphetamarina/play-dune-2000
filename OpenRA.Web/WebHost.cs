@@ -72,7 +72,7 @@ namespace OpenRA.Web
 
 			try
 			{
-				Network.NetworkConnection.StreamTransportFactory = SessionTransport.Open;
+				SessionTransport.Install();
 				Game.BrowserNotify = JsNotify;
 				Game.BrowserRestart = JsRestart;
 				Game.BrowserCopyText = JsCopyText;

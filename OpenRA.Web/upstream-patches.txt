@@ -24,10 +24,14 @@ OpenRA.Game/Server/Server.cs
 OpenRA.Game/Settings.cs
 OpenRA.Game/Support/HttpClientFactory.cs
 OpenRA.Game/Support/Log.cs
+OpenRA.Mods.Common/FriendRoom.cs
 OpenRA.Mods.Common/MasterServerJson.cs
 OpenRA.Mods.Common/Widgets/Logic/BrowserUnavailable.cs
+OpenRA.Mods.Common/Widgets/Logic/ConnectionLogic.cs
+OpenRA.Mods.Common/Widgets/Logic/FriendMatchLogic.cs
 OpenRA.Mods.Common/Widgets/Logic/Ingame/IngameMenuLogic.cs
 OpenRA.Mods.Common/Widgets/Logic/Installation/ModContentLogic.cs
+OpenRA.Mods.Common/Widgets/Logic/Lobby/FriendRoomLobbyLogic.cs
 OpenRA.Mods.Common/Widgets/Logic/Lobby/LobbyLogic.cs
 OpenRA.Mods.Common/Widgets/Logic/LocalServerButtons.cs
 OpenRA.Mods.Common/Widgets/Logic/MainMenuLogic.cs
