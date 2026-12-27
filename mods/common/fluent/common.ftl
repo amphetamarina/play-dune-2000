@@ -438,6 +438,34 @@ label-password-required = Password Required
 label-connection-failed = Connection Failed
 notification-mod-switch-failed = Failed to switch mod.
 
+## FriendRoom, FriendMatchLogic, FriendRoomLobbyLogic
+label-friend-match-searching = Looking for room { $code }...
+label-friend-match-enter-code = Enter the room code.
+label-friend-match-rooms-searching = Looking for open rooms...
+label-friend-match-rooms-none = No open rooms right now. Create one!
+label-friend-match-rooms-unavailable = The list of rooms is unavailable. Check your internet connection.
+label-friend-match-room-password = Yes
+label-friend-match-room-players = { $players } / { $max }
+label-friend-room-name = { $player }'s Room
+label-friend-room-target = Room { $code }
+label-friend-room-opening = Opening the room...
+label-friend-room-waiting = Waiting for your friend...
+label-friend-room-waiting-listed = Open to everybody. Waiting...
+label-friend-room-players = { $count } players in the room
+label-friend-room-copied = Copied!
+label-friend-room-copy-failed = Could not copy. Write the code down.
+notification-friend-room-bad-code = That is not a room code. It has 8 letters and numbers, like HK4M-7TRW.
+notification-friend-room-no-relay = Could not reach the room network. Check your internet connection.
+notification-friend-room-not-found = No open room with that code. Check it with your friend.
+notification-friend-room-wrong-password = Wrong password, or the room needs one.
+notification-friend-room-version = Your game versions differ. Reload the page on both sides.
+notification-friend-room-started = The match in that room has already started.
+notification-friend-room-full = That room is full.
+notification-friend-room-no-answer = The host stopped answering. Try again.
+notification-friend-room-no-route = Found the room, but the two networks could not connect.
+notification-friend-room-host-left = The host left the room.
+notification-friend-room-connection-lost = The connection to the host was lost.
+
 ## GameSaveBrowserLogic
 dialog-rename-save =
     .title = Rename Save

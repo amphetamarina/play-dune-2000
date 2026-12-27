@@ -438,6 +438,34 @@ label-password-required = Senha necessária
 label-connection-failed = Falha na conexão
 notification-mod-switch-failed = Falha ao trocar de mod.
 
+## FriendRoom, FriendMatchLogic, FriendRoomLobbyLogic
+label-friend-match-searching = Procurando a sala { $code }...
+label-friend-match-enter-code = Digite o código da sala.
+label-friend-match-rooms-searching = Procurando salas abertas...
+label-friend-match-rooms-none = Nenhuma sala aberta agora. Crie a sua!
+label-friend-match-rooms-unavailable = Lista de salas indisponível. Verifique sua conexão com a internet.
+label-friend-match-room-password = Sim
+label-friend-match-room-players = { $players } / { $max }
+label-friend-room-name = Sala de { $player }
+label-friend-room-target = Sala { $code }
+label-friend-room-opening = Abrindo a sala...
+label-friend-room-waiting = Aguardando seu amigo entrar...
+label-friend-room-waiting-listed = Aberta a todos. Aguardando...
+label-friend-room-players = { $count } jogadores na sala
+label-friend-room-copied = Copiado!
+label-friend-room-copy-failed = Não deu para copiar. Anote o código.
+notification-friend-room-bad-code = Isso não é um código de sala. Ele tem 8 letras e números, como HK4M-7TRW.
+notification-friend-room-no-relay = Sem acesso à rede de salas. Verifique sua conexão com a internet.
+notification-friend-room-not-found = Nenhuma sala aberta com esse código. Confira com seu amigo.
+notification-friend-room-wrong-password = Senha errada, ou a sala pede uma senha.
+notification-friend-room-version = As versões do jogo são diferentes. Recarreguem a página dos dois lados.
+notification-friend-room-started = A partida dessa sala já começou.
+notification-friend-room-full = Essa sala está cheia.
+notification-friend-room-no-answer = Quem criou a sala parou de responder. Tente de novo.
+notification-friend-room-no-route = A sala foi encontrada, mas as duas redes não conseguiram se conectar.
+notification-friend-room-host-left = Quem criou a sala saiu.
+notification-friend-room-connection-lost = A conexão com quem criou a sala caiu.
+
 ## GameSaveBrowserLogic
 dialog-rename-save =
     .title = Renomear salvamento

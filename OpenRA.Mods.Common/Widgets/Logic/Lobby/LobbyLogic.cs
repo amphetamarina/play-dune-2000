@@ -146,7 +146,8 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 					});
 				}
 
-				Action<string> onRetry = pass => ConnectionLogic.Connect(connection.Target, pass, OnConnect, onExit);
+				// The way to a friend's room is gone with its connection: the player enters the code again instead.
+				Action<string> onRetry = FriendRoom.IsTarget(connection.Target) ? null : pass => ConnectionLogic.Connect(connection.Target, pass, OnConnect, onExit);
 
 				var switchPanel = CurrentServerSettings.ServerExternalMod != null ? "CONNECTION_SWITCHMOD_PANEL" : "CONNECTIONFAILED_PANEL";
 				Ui.OpenWindow(switchPanel, new WidgetArgs()
@@ -195,6 +196,10 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 			var name = lobby.GetOrNull<LabelWidget>("SERVER_NAME");
 			if (name != null)
 				name.GetText = () => orderManager.LobbyInfo.GlobalSettings.ServerName;
+
+			var isFriendRoom = orderManager.Connection is NetworkConnection nc && FriendRoom.IsTarget(nc.Target);
+			if (isFriendRoom)
+				Ui.LoadWidget("FRIEND_ROOM_BAR", lobby, new WidgetArgs { { "orderManager", orderManager } });
 
 			var mapContainer = Ui.LoadWidget("MAP_PREVIEW", lobby.Get("MAP_PREVIEW_ROOT"), new WidgetArgs
 			{
@@ -449,7 +454,7 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 			if (serversTab != null)
 			{
 				serversTab.IsHighlighted = () => panel == PanelType.Servers;
-				serversTab.IsDisabled = () => panel == PanelType.Kick || panel == PanelType.ForceStart;
+				serversTab.IsDisabled = () => isFriendRoom || panel == PanelType.Kick || panel == PanelType.ForceStart;
 				serversTab.OnClick = () =>
 				{
 					// Refresh the list when switching to the servers tab

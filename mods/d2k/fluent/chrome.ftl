@@ -1,6 +1,30 @@
 ## encyclopedia.yaml, mainmenu.yaml
 label-mentat-title = Mentat
 
+## mainmenu.yaml
+button-main-menu-friend-match = Play with a Friend
+
+## friend-match.yaml
+label-friend-match-title = Play with a Friend
+label-friend-match-create-title = Create a Room
+label-friend-match-create-desc = You host the match and get a short code to send to your friends.
+label-friend-match-create-password = Password (optional):
+button-friend-match-create = Create Room
+label-friend-match-join-title = Join a Room
+label-friend-match-join-desc = Enter the code your friend sent you.
+label-friend-match-code = Room code:
+label-friend-match-join-password = Password (if any):
+button-friend-match-join = Join
+checkbox-friend-match-listed = Show in the list of open rooms
+label-friend-match-rooms-title = Open Rooms
+label-friend-match-rooms-name = Room
+label-friend-match-rooms-players = Players
+label-friend-match-rooms-password = Password
+label-friend-match-rooms-code = Code
+label-friend-room-code = Room code:
+button-friend-room-copy-code = Copy Code
+button-friend-room-copy-link = Copy Link
+
 ## ingame-menu.yaml
 label-menu-buttons-title = Options
 

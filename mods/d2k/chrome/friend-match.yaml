@@ -1,0 +1,272 @@
+Background@FRIEND_MATCH_PANEL:
+	Logic: FriendMatchLogic
+	X: (WINDOW_WIDTH - WIDTH) / 2
+	Y: (WINDOW_HEIGHT - HEIGHT) / 2
+	Width: 660
+	Height: 540
+	Children:
+		Label@TITLE:
+			Y: 16
+			Width: PARENT_WIDTH
+			Height: 25
+			Text: label-friend-match-title
+			Align: Center
+			Font: Bold
+		Background@CREATE:
+			X: 20
+			Y: 50
+			Width: 305
+			Height: 200
+			Background: dialog3
+			Children:
+				Label@CREATE_TITLE:
+					Y: 10
+					Width: PARENT_WIDTH
+					Height: 25
+					Text: label-friend-match-create-title
+					Align: Center
+					Font: MediumBold
+				Label@CREATE_DESC:
+					X: 15
+					Y: 42
+					Width: PARENT_WIDTH - 30
+					Height: 50
+					Text: label-friend-match-create-desc
+					Align: Center
+					VAlign: Top
+					WordWrap: True
+				Checkbox@LISTED_CHECKBOX:
+					X: 15
+					Y: 86
+					Width: PARENT_WIDTH - 30
+					Height: 20
+					Font: Regular
+					Text: checkbox-friend-match-listed
+				Label@CREATE_PASSWORD_LABEL:
+					X: 15
+					Y: 116
+					Width: 125
+					Height: 25
+					Text: label-friend-match-create-password
+				PasswordField@CREATE_PASSWORD:
+					X: 145
+					Y: 116
+					Width: PARENT_WIDTH - 160
+					Height: 25
+					MaxLength: 32
+		Background@JOIN:
+			X: PARENT_WIDTH - WIDTH - 20
+			Y: 50
+			Width: 305
+			Height: 200
+			Background: dialog3
+			Children:
+				Label@JOIN_TITLE:
+					Y: 10
+					Width: PARENT_WIDTH
+					Height: 25
+					Text: label-friend-match-join-title
+					Align: Center
+					Font: MediumBold
+				Label@JOIN_DESC:
+					X: 15
+					Y: 42
+					Width: PARENT_WIDTH - 30
+					Height: 35
+					Text: label-friend-match-join-desc
+					Align: Center
+					VAlign: Top
+					WordWrap: True
+				Label@CODE_LABEL:
+					X: 15
+					Y: 84
+					Width: 125
+					Height: 25
+					Text: label-friend-match-code
+				TextField@CODE:
+					X: 145
+					Y: 84
+					Width: PARENT_WIDTH - 160
+					Height: 25
+					MaxLength: 256
+					Font: Bold
+				Label@JOIN_PASSWORD_LABEL:
+					X: 15
+					Y: 116
+					Width: 125
+					Height: 25
+					Text: label-friend-match-join-password
+				PasswordField@JOIN_PASSWORD:
+					X: 145
+					Y: 116
+					Width: PARENT_WIDTH - 160
+					Height: 25
+					MaxLength: 32
+		Button@CREATE_BUTTON:
+			X: 35
+			Y: 205
+			Width: 275
+			Height: 30
+			Text: button-friend-match-create
+			Font: Bold
+		Button@JOIN_BUTTON:
+			X: PARENT_WIDTH - WIDTH - 35
+			Y: 205
+			Width: 275
+			Height: 30
+			Text: button-friend-match-join
+			Font: Bold
+		Label@STATUS:
+			X: 20
+			Y: 256
+			Width: PARENT_WIDTH - 40
+			Height: 25
+			Align: Center
+			Font: Bold
+		Label@ERROR:
+			X: 20
+			Y: 256
+			Width: PARENT_WIDTH - 40
+			Height: 25
+			Align: Center
+			Font: Bold
+			TextColor: FF9040
+		Label@ROOMS_TITLE:
+			X: 20
+			Y: 282
+			Width: PARENT_WIDTH - 40
+			Height: 25
+			Text: label-friend-match-rooms-title
+			Align: Center
+			Font: MediumBold
+		Container@ROOMS_HEADER:
+			X: 20
+			Y: 308
+			Width: PARENT_WIDTH - 40
+			Height: 20
+			Children:
+				Label@NAME:
+					X: 12
+					Width: 270
+					Height: 20
+					Text: label-friend-match-rooms-name
+					Font: Bold
+				Label@PLAYERS:
+					X: 292
+					Width: 90
+					Height: 20
+					Text: label-friend-match-rooms-players
+					Align: Center
+					Font: Bold
+				Label@PASSWORD:
+					X: 387
+					Width: 90
+					Height: 20
+					Text: label-friend-match-rooms-password
+					Align: Center
+					Font: Bold
+				Label@CODE_TITLE:
+					X: 482
+					Width: 105
+					Height: 20
+					Text: label-friend-match-rooms-code
+					Align: Center
+					Font: Bold
+		ScrollPanel@ROOM_LIST:
+			X: 20
+			Y: 330
+			Width: PARENT_WIDTH - 40
+			Height: 154
+			Children:
+				ScrollItem@ROOM_TEMPLATE:
+					X: 2
+					Width: PARENT_WIDTH - 27
+					Height: 25
+					Visible: false
+					Children:
+						Label@NAME:
+							X: 10
+							Width: 270
+							Height: 25
+						Label@PLAYERS:
+							X: 290
+							Width: 90
+							Height: 25
+							Align: Center
+						Label@PASSWORD:
+							X: 385
+							Width: 90
+							Height: 25
+							Align: Center
+						Label@ROOM_CODE:
+							X: 480
+							Width: 105
+							Height: 25
+							Align: Center
+							Font: Bold
+		Label@ROOMS_STATUS:
+			X: 20
+			Y: 330
+			Width: PARENT_WIDTH - 40
+			Height: 154
+			Align: Center
+		Button@BACK_BUTTON:
+			Key: escape
+			X: (PARENT_WIDTH - WIDTH) / 2
+			Y: PARENT_HEIGHT - 45
+			Width: 160
+			Height: 25
+			Text: button-back
+			Font: Bold
+
+Background@FRIEND_ROOM_BAR:
+	Logic: FriendRoomLobbyLogic
+	Y: 0 - HEIGHT - 2
+	Width: PARENT_WIDTH
+	Height: 54
+	Children:
+		Label@CODE_TITLE:
+			X: 20
+			Width: 110
+			Height: PARENT_HEIGHT
+			Text: label-friend-room-code
+			Font: Bold
+		Label@CODE:
+			X: 140
+			Width: 170
+			Height: PARENT_HEIGHT
+			Font: BigBold
+			TextColor: FFD75E
+		Button@COPY_CODE_BUTTON:
+			X: 310
+			Y: 14
+			Width: 120
+			Height: 25
+			Text: button-friend-room-copy-code
+			Font: Bold
+		Button@COPY_LINK_BUTTON:
+			X: 435
+			Y: 14
+			Width: 120
+			Height: 25
+			Text: button-friend-room-copy-link
+			Font: Bold
+		Label@STATUS:
+			X: 565
+			Width: PARENT_WIDTH - 585
+			Height: PARENT_HEIGHT
+			Align: Right
+			Font: Bold
+		Label@ERROR:
+			X: 20
+			Width: PARENT_WIDTH - 180
+			Height: PARENT_HEIGHT
+			Font: Bold
+			TextColor: FF9040
+		Button@RETRY_BUTTON:
+			X: PARENT_WIDTH - WIDTH - 20
+			Y: 14
+			Width: 130
+			Height: 25
+			Text: button-retry
+			Font: Bold

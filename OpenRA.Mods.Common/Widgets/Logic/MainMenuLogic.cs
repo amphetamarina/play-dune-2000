@@ -38,7 +38,7 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 
 		protected enum MenuType { Main, Singleplayer, Extras, MapEditor, StartupPrompts, None }
 
-		protected enum MenuPanel { None, Missions, Skirmish, Multiplayer, MapEditor, Replays, GameSaves }
+		protected enum MenuPanel { None, Missions, Skirmish, FriendMatch, Multiplayer, MapEditor, Replays, GameSaves }
 
 		protected MenuType menuType = MenuType.Main;
 		readonly Widget rootMenu;
@@ -89,6 +89,14 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 				BrowserUnavailable.Disable(singleplayerButton, BrowserTooltipContainer(), Game.BrowserNoLocalServerHint);
 
 			mainMenu.Get<ButtonWidget>("MULTIPLAYER_BUTTON").OnClick = OpenMultiplayerPanel;
+
+			var friendMatchButton = mainMenu.GetOrNull<ButtonWidget>("FRIEND_MATCH_BUTTON");
+			if (friendMatchButton != null)
+			{
+				friendMatchButton.Disabled = !FriendRoom.Available;
+				friendMatchButton.OnClick = OpenFriendMatchPanel;
+				FriendRoom.OnRoomLink += OpenRoomLink;
+			}
 
 			var contentButton = mainMenu.GetOrNull<ButtonWidget>("CONTENT_BUTTON");
 			if (contentButton != null)
@@ -266,6 +274,7 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 				{
 					LoadAndDisplayNews(webServices, newsBG);
 					SwitchMenu(MenuType.Main);
+					OpenRoomLink();
 				}
 
 				if (SystemInfoPromptLogic.ShouldShowPrompt())
@@ -521,6 +530,23 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 			});
 		}
 
+		void OpenFriendMatchPanel()
+		{
+			SwitchMenu(MenuType.None);
+			Ui.OpenWindow("FRIEND_MATCH_PANEL", new WidgetArgs
+			{
+				{ "onStart", () => { RemoveShellmapUI(); lastGameState = MenuPanel.FriendMatch; } },
+				{ "onExit", () => SwitchMenu(MenuType.Main) },
+			});
+		}
+
+		// A room link opens the panel from the main menu only. Elsewhere the code waits for the panel to open.
+		void OpenRoomLink()
+		{
+			if (FriendRoom.LinkedCode != null && menuType == MenuType.Main)
+				OpenFriendMatchPanel();
+		}
+
 		void OpenReplayBrowserPanel()
 		{
 			SwitchMenu(MenuType.None);
@@ -547,6 +573,7 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 			{
 				Game.OnRemoteDirectConnect -= OnRemoteDirectConnect;
 				Game.BeforeGameStart -= RemoveShellmapUI;
+				FriendRoom.OnRoomLink -= OpenRoomLink;
 			}
 
 			Game.OnShellmapLoaded -= OpenMenuBasedOnLastGame;
@@ -567,6 +594,10 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 
 				case MenuPanel.Skirmish:
 					StartSkirmishGame();
+					break;
+
+				case MenuPanel.FriendMatch:
+					OpenFriendMatchPanel();
 					break;
 
 				case MenuPanel.Multiplayer:

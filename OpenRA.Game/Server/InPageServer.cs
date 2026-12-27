@@ -18,7 +18,7 @@ namespace OpenRA.Server
 	/// <summary>
 	/// Runs an OpenRA game server inside the browser page that hosts a match.
 	/// The server is the same class the dedicated server uses, but with no sockets and no threads:
-	/// the host feeds it connections over byte streams (a WebRTC DataChannel for the guest, and an
+	/// the host feeds it connections over byte streams (a WebRTC DataChannel for each guest, and an
 	/// in-memory loopback for the host's own client) and calls Tick() once per frame.
 	/// </summary>
 	public sealed class InPageServer
@@ -31,14 +31,14 @@ namespace OpenRA.Server
 		/// <summary>True once the server has been asked to shut down.</summary>
 		public bool Stopped => Server == null || Server.State == ServerState.ShuttingDown;
 
-		public static InPageServer Start(ModData modData, string map)
+		public static InPageServer Start(ModData modData, string name, string map)
 		{
 			if (Current != null)
 				throw new InvalidOperationException("An in-page server is already running.");
 
 			var settings = new ServerSettings
 			{
-				Name = "10 Minutes of Dune",
+				Name = name,
 				Map = map,
 				ListenPort = 0,
 				AdvertiseOnline = false,
@@ -70,6 +70,16 @@ namespace OpenRA.Server
 				Current = null;
 		}
 
+		/// <summary>Ends the match for everybody: closes every connection. The page can then host again.</summary>
+		public void Stop()
+		{
+			if (Stopped)
+				return;
+
+			Server.Shutdown();
+			Tick();
+		}
+
 		/// <summary>
 		/// A client connection whose bytes never leave the page: the host's own client joins its own
 		/// server through this. Returns the client side; the server side is handed to the server.
@@ -92,7 +102,7 @@ namespace OpenRA.Server
 		}
 
 		/// <summary>
-		/// The server's end of a remote client's stream: the guest's WebRTC DataChannel. The page owns the
+		/// The server's end of a remote client's stream: a guest's WebRTC DataChannel. The page owns the
 		/// channel and gives it to us as two delegates (send bytes, close); the page calls Receive() when
 		/// a message arrives and StreamClosed() when the channel closes.
 		/// </summary>

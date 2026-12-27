@@ -1,6 +1,30 @@
 ## encyclopedia.yaml, mainmenu.yaml
 label-mentat-title = Mentat
 
+## mainmenu.yaml
+button-main-menu-friend-match = Jogar com amigo
+
+## friend-match.yaml
+label-friend-match-title = Jogar com um amigo
+label-friend-match-create-title = Criar uma sala
+label-friend-match-create-desc = Você hospeda a partida e recebe um código curto para enviar aos seus amigos.
+label-friend-match-create-password = Senha (opcional):
+button-friend-match-create = Criar sala
+label-friend-match-join-title = Entrar em uma sala
+label-friend-match-join-desc = Digite o código que seu amigo enviou.
+label-friend-match-code = Código da sala:
+label-friend-match-join-password = Senha (se houver):
+button-friend-match-join = Entrar
+checkbox-friend-match-listed = Mostrar na lista de salas abertas
+label-friend-match-rooms-title = Salas abertas
+label-friend-match-rooms-name = Sala
+label-friend-match-rooms-players = Jogadores
+label-friend-match-rooms-password = Senha
+label-friend-match-rooms-code = Código
+label-friend-room-code = Código da sala:
+button-friend-room-copy-code = Copiar código
+button-friend-room-copy-link = Copiar link
+
 ## ingame-menu.yaml
 label-menu-buttons-title = Opções
 

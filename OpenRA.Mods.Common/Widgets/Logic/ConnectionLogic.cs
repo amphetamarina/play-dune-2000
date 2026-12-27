@@ -20,6 +20,9 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 		[FluentReference("endpoint")]
 		const string ConnectingToEndpoint = "label-connecting-to-endpoint";
 
+		[FluentReference("code")]
+		const string FriendRoomTarget = "label-friend-room-target";
+
 		readonly Action onConnect;
 		readonly Action onAbort;
 		readonly Action<string> onRetry;
@@ -66,14 +69,17 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 			var panel = widget;
 			panel.Get<ButtonWidget>("ABORT_BUTTON").OnClick = () => { CloseWindow(); onAbort(); };
 
-			var connectingDesc = FluentProvider.GetMessage(ConnectingToEndpoint, "endpoint", endpoint);
+			var target = FriendRoom.IsTarget(endpoint) ? FluentProvider.GetMessage(FriendRoomTarget, "code", FriendRoom.Code) : endpoint.ToString();
+			var connectingDesc = FluentProvider.GetMessage(ConnectingToEndpoint, "endpoint", target);
 			widget.Get<LabelWidget>("CONNECTING_DESC").GetText = () => connectingDesc;
 		}
 
 		public static void Connect(ConnectionTarget endpoint, string password, Action onConnect, Action onAbort)
 		{
 			Game.JoinServer(endpoint, password);
-			Action<string> onRetry = newPassword => Connect(endpoint, newPassword, onConnect, onAbort);
+
+			// The way to a friend's room is gone with its connection: the player enters the code again instead.
+			Action<string> onRetry = FriendRoom.IsTarget(endpoint) ? null : newPassword => Connect(endpoint, newPassword, onConnect, onAbort);
 
 			Ui.OpenWindow("CONNECTING_PANEL", new WidgetArgs()
 			{
@@ -89,6 +95,9 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 	{
 		[FluentReference("target")]
 		const string CouldNotConnectToTarget = "label-could-not-connect-to-target";
+
+		[FluentReference("code")]
+		const string FriendRoomTarget = "label-friend-room-target";
 
 		[FluentReference]
 		const string UnknownError = "label-unknown-error";
@@ -130,7 +139,9 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 				onRetry(pass);
 			};
 
-			var connectingDescText = FluentProvider.GetMessage(CouldNotConnectToTarget, "target", connection.Target);
+			var connectingDescText = FriendRoom.IsTarget(connection.Target) ?
+				FluentProvider.GetMessage(FriendRoomTarget, "code", FriendRoom.Code) :
+				FluentProvider.GetMessage(CouldNotConnectToTarget, "target", connection.Target);
 			widget.Get<LabelWidget>("CONNECTING_DESC").GetText = () => connectingDescText;
 
 			var connectionError = widget.Get<LabelWidget>("CONNECTION_ERROR");
